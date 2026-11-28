@@ -8,128 +8,118 @@ const C = {
   orange:"#78909C", green:"#90A4AE", text:"#e0e4e8", muted:"#607D8B", dim:"#303030",
 };
 const DAY_COLORS = [C.accent, C.blue, C.green, C.orange, C.purple];
-const DAY_ICONS  = ["💥","🔩","🏃","🦵","🏆"];
+const DAY_ICONS  = ["💥","🦵","🔩","🏋️","🏆"];
 
 // ─── Equipment ────────────────────────────────────────────────────────────────
-const BB_LOADS = [20,25,30,35,40,45,50,55,60];
-const DB_LOADS = [5,12,18];
-const nextBB = w => { const i=BB_LOADS.indexOf(w); return i>=0&&i<BB_LOADS.length-1?BB_LOADS[i+1]:w; };
+// Bar 20kg + 2x10kg + 2x2.5kg plates → only these totals are loadable
+const BB_LOADS = [20,25,40,45];
+const DB_LOADS = [5,7.5,10];
+// Only step up when the jump is 5kg or less (25→40 is too big a jump; progress by reps instead)
+const nextBB = w => { const i=BB_LOADS.indexOf(w); const n=i>=0&&i<BB_LOADS.length-1?BB_LOADS[i+1]:w; return n-w<=5?n:w; };
 const nextDB = w => { const i=DB_LOADS.indexOf(w); return i>=0&&i<DB_LOADS.length-1?DB_LOADS[i+1]:w; };
 const nextW  = (w,eq) => eq==="barbell"?nextBB(w):eq==="dumbbell"?nextDB(w):w;
 const fmtW   = (w,eq) => (eq==="bodyweight"||eq==="pullbar")&&w===0?"BW":`${w}kg`;
 
-// ─── 5-Day Program ────────────────────────────────────────────────────────────
+// ─── 5-Day Program (Mon–Fri, 5:30am, 45 min, home + track) ───────────────────
+// Every session: 8 min warm-up · 12 min strength · 8 min accessory · 12-14 min WOD · finisher
+const WARMUP = [
+  {move:"400m easy jog on the track", reps:"~2 min — easy pace"},
+  {move:"Arm circles + leg swings", reps:"30 sec each"},
+  {move:"Air squats + push-ups", reps:"10 each — knees fine for push-ups"},
+  {move:"Ring rows (easy angle)", reps:"10 reps"},
+  {move:"Empty bar: press, row, good morning", reps:"10 each"},
+  {move:"Ramp-up sets of today's main lift", reps:"2 light sets"},
+];
+
 const PROGRAM = [
   {
-    id:0, name:"Push + Metcon", tag:"PUSH · EMOM", color:C.accent, type:"wod",
-    warmup:[
-      {move:"Arm Circles (fwd + back)", reps:"30 sec each direction"},
-      {move:"Band Pull-Aparts / Shoulder Circles", reps:"15 reps"},
-      {move:"Slow Push-up (4-sec descent)", reps:"10 reps"},
-      {move:"Empty Bar Overhead Press", reps:"15 reps — focus on lockout"},
-      {move:"Dumbbell Thruster @ 5kg", reps:"10 reps — prime the pattern"},
-    ],
+    id:0, name:"Push", tag:"MON · SHOULDERS · CHEST · RUN AMRAP", color:C.accent, type:"wod",
+    warmup:WARMUP,
     strength:[
-      { label:"SUPERSET A", rounds:3, moves:[
-        {name:"Barbell Push Press",              eq:"barbell",  w0:35, reps:[6,8]},
-        {name:"Dumbbell Thruster (Wall Ball Sub)",eq:"dumbbell",w0:12, reps:[10,12]},
+      { label:"A · STRENGTH", rest:"90s", paired:true, moves:[
+        {name:"Barbell Strict Press",      eq:"barbell",  w0:25, sets:5, reps:[6,6]},
+        {name:"Ring Rows",                 eq:"bodyweight",w0:0, sets:5, reps:[10,10]},
       ]},
-      { label:"SUPERSET B", rounds:3, moves:[
-        {name:"Barbell Floor Press",             eq:"barbell",  w0:40, reps:[8,10]},
-        {name:"Dumbbell Lateral Raise",          eq:"dumbbell", w0:5,  reps:[12,15]},
+      { label:"B · ACCESSORY", rest:"60s", paired:true, moves:[
+        {name:"DB Floor Press",            eq:"dumbbell", w0:10, sets:3, reps:[12,12]},
+        {name:"DB Lateral Raise",          eq:"dumbbell", w0:5,  sets:3, reps:[15,15]},
       ]},
     ],
-    wod:{format:"EMOM",duration:12,description:"12 min EMOM — alternate each minute:",
-      rounds:[{min:"ODD",work:"8 DB Thrusters (12kg) + 5 Push-ups"},{min:"EVEN",work:"10 Pull-ups + 10 Sit-ups"}],
-      scaling:"Scale: reduce reps to complete within 50s each minute"},
+    wod:{format:"14-MIN AMRAP", cap:"Aim for 4+ rounds",
+      moves:["200m run","10 push-ups","10 DB thrusters @ 7.5kg","10 ring rows"],
+      note:"Scale: push-ups from knees, walk-jog the run"},
+    finisher:"2 rounds: 15 DB overhead triceps extensions @ 10kg + 30 sec plank",
   },
   {
-    id:1, name:"Pull + WOD", tag:"PULL · FOR TIME", color:C.blue, type:"wod",
-    warmup:[
-      {move:"Dead Hang", reps:"30 sec × 2 sets — open the shoulders"},
-      {move:"Scapular Pull-ups", reps:"10 reps — activate lats"},
-      {move:"Banded Face Pulls / Rear Delt Circles", reps:"20 reps"},
-      {move:"Empty Bar Good Morning", reps:"12 reps — prime the hinge"},
-      {move:"Empty Bar Bent-Over Row", reps:"15 reps — set the position"},
-    ],
+    id:1, name:"Legs", tag:"TUE · SQUAT · SINGLE-LEG · RUN ROUNDS", color:C.blue, type:"wod",
+    warmup:WARMUP,
     strength:[
-      { label:"SUPERSET A", rounds:3, moves:[
-        {name:"Barbell Pendlay Row",             eq:"barbell", w0:40, reps:[6,8]},
-        {name:"Pull-ups",                        eq:"pullbar", w0:0,  reps:[5,8]},
+      { label:"A · STRENGTH", rest:"2 min", paired:false, moves:[
+        {name:"Barbell Back Squat",        eq:"barbell",  w0:40, sets:5, reps:[5,5]},
       ]},
-      { label:"SUPERSET B", rounds:3, moves:[
-        {name:"Barbell Romanian Deadlift",       eq:"barbell", w0:45, reps:[8,10]},
-        {name:"Dumbbell Hammer Curl",            eq:"dumbbell",w0:12, reps:[10,12]},
+      { label:"B · ACCESSORY", rest:"60s", paired:true, moves:[
+        {name:"DB Reverse Lunge",          eq:"dumbbell", w0:7.5,sets:3, reps:[10,10], perSide:true},
+        {name:"Barbell Glute Bridge",      eq:"barbell",  w0:45, sets:3, reps:[12,12]},
       ]},
     ],
-    wod:{format:"FOR TIME",cap:"15 min cap",description:"For Time — 3 Rounds:",
-      rounds:[{min:"Rnd 1-3",work:"15 Barbell Deadlift (40kg) → 12 Pull-ups → 9 Burpees"}],
-      scaling:"Scale: reduce deadlift to 30kg, pull-ups to ring rows"},
+    wod:{format:"4 ROUNDS FOR TIME", cap:"16 min cap",
+      moves:["400m run","15 goblet squats @ 10kg","10 burpees"],
+      note:"Scale: walk-jog the run, step back instead of jumping on burpees"},
+    finisher:"2 × 45 sec wall sit + 20 calf raises",
   },
   {
-    id:2, name:"Zone 2 Run", tag:"CARDIO · AEROBIC BASE", color:C.green, type:"run",
-    warmup:[
-      {move:"Walk on treadmill", reps:"3 min @ 0% incline"},
-      {move:"Leg Swings (front/back + side/side)", reps:"15 reps each leg"},
-      {move:"Hip Circles", reps:"10 each direction"},
-      {move:"Slow jog — build to Zone 2 pace", reps:"2 min"},
+    id:2, name:"Pull + Engine", tag:"WED · BACK · PULL-UP BUILDER · INTERVALS", color:C.green, type:"wod",
+    warmup:WARMUP,
+    strength:[
+      { label:"A · STRENGTH", rest:"90s", paired:true, moves:[
+        {name:"Barbell Bent-Over Row",     eq:"barbell",  w0:40, sets:5, reps:[8,8]},
+        {name:"Pull-up Negatives (5s down)",eq:"pullbar", w0:0,  sets:5, reps:[3,3]},
+      ]},
+      { label:"B · ACCESSORY", rest:"60s", paired:true, moves:[
+        {name:"DB Single-Arm Row",         eq:"dumbbell", w0:10, sets:3, reps:[12,12], perSide:true},
+        {name:"Ring Face Pull",            eq:"bodyweight",w0:0, sets:3, reps:[12,12]},
+        {name:"DB Hammer Curl",            eq:"dumbbell", w0:7.5,sets:3, reps:[12,12]},
+      ]},
     ],
-    run:{description:"Easy treadmill run — stay in Zone 2 the entire time.",
-      targetHR:"60–70% max HR (roughly: 220 − age × 0.65)",
-      duration:"30–45 min",
-      pace:"Conversational pace — you should be able to speak in full sentences",
-      structure:[
-        {phase:"Warm-up",time:"5 min",effort:"Walk / very easy jog"},
-        {phase:"Zone 2",time:"25–35 min",effort:"Easy jog — HR 130–150 bpm est."},
-        {phase:"Cool-down",time:"5 min",effort:"Walk + light stretching"},
-      ],
-      tip:"💡 If you can't talk in full sentences, you're going too fast."},
+    wod:{format:"6 × 200M INTERVALS", cap:"~12 min",
+      moves:["Run 200m hard (8/10 effort)","Walk 60–90 sec","Repeat 6 times"],
+      note:"Log your slowest interval"},
+    finisher:"Core, 2 rounds: 10 dead bugs/side, 20 sec hollow hold, 20 sec side plank each side",
   },
   {
-    id:3, name:"Legs + AMRAP", tag:"SQUAT · AMRAP", color:C.orange, type:"wod",
-    warmup:[
-      {move:"Bodyweight Squat (slow + deep)", reps:"15 reps — full range of motion"},
-      {move:"Hip Flexor Lunge Stretch", reps:"30 sec each side"},
-      {move:"Glute Bridge", reps:"20 reps — activate glutes before loading"},
-      {move:"Goblet Squat @ 5kg", reps:"12 reps — prime the pattern"},
-      {move:"Empty Bar Back Squat", reps:"10 reps — check depth + bracing"},
-    ],
+    id:3, name:"Hinge", tag:"THU · DEADLIFT · GLUTES · CHIPPER", color:C.orange, type:"wod",
+    warmup:WARMUP,
     strength:[
-      { label:"SUPERSET A", rounds:3, moves:[
-        {name:"Barbell Back Squat",              eq:"barbell", w0:50, reps:[6,8]},
-        {name:"Barbell Hip Thrust",              eq:"barbell", w0:40, reps:[10,12]},
+      { label:"A · STRENGTH", rest:"2 min", paired:false, moves:[
+        {name:"Barbell Deadlift",          eq:"barbell",  w0:45, sets:5, reps:[5,5]},
       ]},
-      { label:"SUPERSET B", rounds:3, moves:[
-        {name:"Dumbbell Walking Lunge",          eq:"dumbbell",w0:12, reps:[10,10]},
-        {name:"Dumbbell Romanian Deadlift",      eq:"dumbbell",w0:18, reps:[10,12]},
+      { label:"B · ACCESSORY", rest:"60s", paired:true, moves:[
+        {name:"Barbell Hip Thrust",        eq:"barbell",  w0:45, sets:3, reps:[12,12]},
+        {name:"DB Single-Leg RDL",         eq:"dumbbell", w0:10, sets:3, reps:[10,10], perSide:true},
       ]},
     ],
-    wod:{format:"AMRAP",duration:15,description:"15 min AMRAP — as many rounds as possible:",
-      rounds:[{min:"Each round",work:"10 Barbell Front Squat (30kg) + 10 DB Thrusters (12kg) + 10 Burpees + 15 Sit-ups"}],
-      scaling:"Scale: reduce front squat to 20kg, reduce reps by 20%"},
+    wod:{format:"CHIPPER FOR TIME", cap:"15 min cap",
+      moves:["400m run","30 DB swings @ 10kg","20 DB thrusters @ 7.5kg","15 ring rows","10 burpees","400m run"],
+      note:"Break reps into sets early — keep moving"},
+    finisher:"2 × 40m farmer carry on the track, 10kg in each hand",
   },
   {
-    id:4, name:"Benchmark WOD", tag:"BENCHMARK · FOR TIME", color:C.purple, type:"wod",
-    warmup:[
-      {move:"Jump Rope / High Knees", reps:"2 min — elevate heart rate"},
-      {move:"Hip 90/90 Stretch", reps:"60 sec each side"},
-      {move:"Thoracic Rotation", reps:"10 reps each side"},
-      {move:"Empty Bar Deadlift", reps:"12 reps — prime the hinge"},
-      {move:"Empty Bar Thruster", reps:"10 reps — rehearse the pattern"},
-    ],
+    id:4, name:"Benchmark", tag:"FRI · SAME TEST EVERY WEEK", color:C.purple, type:"wod",
+    warmup:WARMUP,
     strength:[
-      { label:"SUPERSET A", rounds:3, moves:[
-        {name:"Barbell Clean & Press",           eq:"barbell", w0:30, reps:[5,6]},
-        {name:"Pull-ups",                        eq:"pullbar", w0:0,  reps:[5,8]},
+      { label:"A · STRENGTH", rest:"90s", paired:true, moves:[
+        {name:"Barbell Thruster",          eq:"barbell",  w0:25, sets:4, reps:[6,6]},
+        {name:"Ring Rows",                 eq:"bodyweight",w0:0, sets:4, reps:[8,8]},
       ]},
-      { label:"SUPERSET B", rounds:3, moves:[
-        {name:"Barbell Overhead Squat",          eq:"barbell", w0:25, reps:[6,8]},
-        {name:"Dumbbell Renegade Row",           eq:"dumbbell",w0:12, reps:[8,8]},
+      { label:"B · ACCESSORY", rest:"60s", paired:true, moves:[
+        {name:"DB Arnold Press",           eq:"dumbbell", w0:7.5,sets:3, reps:[10,10]},
+        {name:"DB Bent-Over Row",          eq:"dumbbell", w0:10, sets:3, reps:[12,12]},
       ]},
     ],
-    wod:{format:"FOR TIME",cap:"20 min cap",description:"Benchmark — 21-15-9 For Time:",
-      rounds:[{min:"21-15-9",work:"Barbell Deadlift (40kg) + DB Thrusters (12kg) + Pull-ups"}],
-      scaling:"Scale weight, ring rows for pull-ups if needed"},
+    wod:{format:"\"HECTOR\" FOR TIME", cap:"18 min cap",
+      moves:["400m run","21-15-9: Barbell deadlift @ 40kg","21-15-9: DB push press @ 7.5kg","21-15-9: Ring rows","400m run"],
+      note:"Same workout every Friday — log your time and beat it"},
+    finisher:"400m easy walk + 3 min stretching",
   },
 ];
 
@@ -149,23 +139,33 @@ function progressMove(name, eq, w0, logged, prog) {
   return p;
 }
 
+// 5-week cycle: wk1-2 as written · wk3-4 +2 reps · wk5 recovery (-30% reps)
+function cycleReps(r, weekNum) {
+  const wk = ((Math.max(1, weekNum) - 1) % 5) + 1;
+  if (wk === 5) return Math.max(1, Math.round(r * 0.7));
+  if (wk >= 3) return r + 2;
+  return r;
+}
+
 function buildSets(move, progState, weekNum) {
   const baseW = progState.progressions?.[move.name]?.w
     ?? progState.startWeights?.[move.name]
     ?? move.w0;
-  const nSets = weekNum>=5?5:weekNum>=3?4:3;
-  return Array.from({length:nSets},(_,i)=>({
-    num:i+1, reps:move.reps[1], weight:baseW, targetReps:move.reps, done:false,
+  const target = move.reps.map(r => cycleReps(r, weekNum));
+  return Array.from({length:move.sets},(_,i)=>({
+    num:i+1, reps:target[1], weight:baseW, targetReps:target, done:false,
   }));
 }
 
 // ─── Storage ──────────────────────────────────────────────────────────────────
-const KEY = {sessions:"rcx_s",inbody:"rcx_ib",prog:"rcx_p",wods:"rcx_w",setup:"rcx_su",settings:"rcx_set"};
+const KEY = {sessions:"rcx_s",inbody:"rcx_ib",prog:"rcx_p2",wods:"rcx_w",setup:"rcx_su2",settings:"rcx_set"};
 const store = {
   get: async k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}},
   set: async(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
 };
 const today = ()=>new Date().toISOString().split("T")[0];
+// Mon=0 … Fri=4; Saturday/Sunday point to Monday
+const weekdayIdx = ()=>{ const d=new Date().getDay(); return d>=1&&d<=5?d-1:0; };
 
 // ─── Audio ────────────────────────────────────────────────────────────────────
 function beep(freq=880,dur=0.15,vol=0.25){
@@ -385,7 +385,7 @@ function WodDay({day,phase,setPhase,supersets,setSupersets,wodScore,setWodScore,
           <Card key={ssi} style={{borderTop:`3px solid ${col}2a`}}>
             <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}>
               <Tag ch={ss.label} col={col}/>
-              <span style={{fontSize:12,color:C.muted}}>{ss.rounds} rounds · 90s rest</span>
+              <span style={{fontSize:12,color:C.muted}}>Rest {ss.rest}</span>
             </div>
             {ss.moves.map((mv,mi)=>(
               <div key={mi} style={{marginBottom:mi<ss.moves.length-1?14:0}}>
@@ -393,7 +393,7 @@ function WodDay({day,phase,setPhase,supersets,setSupersets,wodScore,setWodScore,
                   <div>
                     <div style={{fontSize:16,fontWeight:600}}>{mv.name}</div>
                     <div style={{fontSize:13,color:C.muted}}>
-                      <span className="rcx-mn" style={{color:col}}>{mv.sets.length}×{mv.reps[0]}-{mv.reps[1]}</span>
+                      <span className="rcx-mn" style={{color:col}}>{mv.sets.length}×{mv.sets[0]?.targetReps[1]}{mv.perSide?" /side":""}</span>
                       {" · "}{fmtW(mv.sets[0]?.weight??mv.w0,mv.eq)}
                       {mv.eq!=="bodyweight"&&<span style={{fontSize:11}}> ({mv.eq})</span>}
                     </div>
@@ -414,9 +414,9 @@ function WodDay({day,phase,setPhase,supersets,setSupersets,wodScore,setWodScore,
                       onTimerDone={()=>setActiveTimer(null)}/>
                   ))}
                 </div>
-                {mi<ss.moves.length-1&&(
+                {ss.paired&&mi<ss.moves.length-1&&(
                   <div style={{margin:"10px 0",borderLeft:`2px dashed ${col}44`,paddingLeft:10,
-                    fontSize:12,color:col+"88",fontStyle:"italic"}}>⚡ Superset — no rest, go straight</div>
+                    fontSize:12,color:col+"88",fontStyle:"italic"}}>⚡ Alternate with the next move</div>
                 )}
               </div>
             ))}
@@ -429,26 +429,32 @@ function WodDay({day,phase,setPhase,supersets,setSupersets,wodScore,setWodScore,
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
           <div>
             <div className="rcx-bb" style={{fontSize:22,letterSpacing:2,color:col}}>{day.wod.format}</div>
-            {day.wod.duration&&<span className="rcx-mn" style={{fontSize:12,color:C.muted}}>{day.wod.duration} MIN  </span>}
             {day.wod.cap&&<span className="rcx-mn" style={{fontSize:12,color:C.muted}}>{day.wod.cap}</span>}
           </div>
           <Tag ch="WOD" col={col}/>
         </div>
-        <div style={{fontSize:13,fontWeight:600,marginBottom:10}}>{day.wod.description}</div>
-        {day.wod.rounds.map((r,i)=>(
-          <div key={i} style={{background:C.surface,borderRadius:8,padding:"10px 12px",marginBottom:8}}>
-            <div className="rcx-mn" style={{fontSize:11,color:col,marginBottom:4,letterSpacing:1}}>{r.min}</div>
-            <div style={{fontSize:14,fontWeight:500}}>{r.work}</div>
-          </div>
-        ))}
-        <div style={{fontSize:12,color:C.muted,fontStyle:"italic",marginTop:8}}>{day.wod.scaling}</div>
+        <div style={{background:C.surface,borderRadius:8,padding:"10px 12px",marginBottom:8}}>
+          {day.wod.moves.map((m,i)=>(
+            <div key={i} style={{fontSize:14,fontWeight:500,padding:"5px 0",
+              borderBottom:i<day.wod.moves.length-1?`1px solid ${C.border}`:"none"}}>{m}</div>
+          ))}
+        </div>
+        {day.wod.note&&<div style={{fontSize:12,color:C.muted,fontStyle:"italic",marginTop:8}}>{day.wod.note}</div>}
         <div style={{marginTop:12,borderTop:`1px solid ${C.border}`,paddingTop:12}}>
           <div style={{fontSize:13,fontWeight:600,marginBottom:6}}>LOG WOD SCORE</div>
           <input value={wodScore} onChange={e=>setWodScore(e.target.value)}
-            placeholder={day.wod.format==="AMRAP"?"e.g. 7 rounds + 3 reps":"e.g. 12:34"}
+            placeholder={day.wod.format.includes("AMRAP")?"e.g. 7 rounds + 3 reps":"e.g. 12:34"}
             style={{width:"100%",background:C.surface,border:`1px solid ${col}`,borderRadius:8,
               padding:"9px 12px",color:C.text,fontFamily:"DM Mono",fontSize:14,outline:"none"}}/>
         </div>
+      </Card>
+
+      {/* Finisher */}
+      <Card style={{marginBottom:14,borderLeft:`3px solid ${col}`}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+          <Tag ch="FINISHER" col={col}/>
+        </div>
+        <div style={{fontSize:14}}>{day.finisher}</div>
       </Card>
 
       <Btn full col={col} ch="FINISH SESSION ✓" onClick={onFinish} off={donSets===0} s={{fontSize:18,padding:"14px"}}/>
@@ -996,7 +1002,7 @@ function Plan({dayIndex,setDayIndex,progState,setProgState}) {
     <div className="rcx-fu">
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",marginBottom:16}}>
         <div>
-          <div style={{fontSize:11,color:C.muted,letterSpacing:3}}>5-DAY CROSSFIT SPLIT</div>
+          <div style={{fontSize:11,color:C.muted,letterSpacing:3}}>MON–FRI · 5:30AM · 45 MIN</div>
           <div className="rcx-bb" style={{fontSize:30,letterSpacing:2}}>PROGRAM · WK {week}</div>
         </div>
         <Btn sm ghost col={C.accent} ch="✏ Weights" onClick={openEdit}/>
@@ -1039,11 +1045,12 @@ function Plan({dayIndex,setDayIndex,progState,setProgState}) {
       </div>
       <Card style={{background:"#09090d",borderColor:`${C.accent}28`}}>
         <div style={{fontSize:13,fontWeight:700,color:C.accent,marginBottom:12}}>⚙ AUTO-PROGRESSION RULES</div>
-        {[["Weight ↑","Hit top of rep range 2× → next available load"],
-          ["Sets ↑","Wk1-2: 3 → Wk3-4: 4 → Wk5+: 5 sets per move"],
-          ["Rest timer","Auto-starts after every ✓ set"],
-          ["Plateau","3 stalls → swap movement"],
-          ["InBody","Fat rising or muscle dropping → intensity adjusts"]].map(([r,d])=>(
+        {[["Weeks 1-2","As written — learn the moves, find your pace"],
+          ["Weeks 3-4","+2 reps on every strength set, push WOD pace"],
+          ["Week 5","Recovery — reps drop 30%, run easy"],
+          ["Weight ↑","All reps done 2 sessions running → next load (5kg jumps max)"],
+          ["Loads","Bar + plates total: 20 / 25 / 40 / 45kg only"],
+          ["Rest timer","Auto-starts after every ✓ set"]].map(([r,d])=>(
           <div key={r} style={{marginBottom:8,paddingLeft:10,borderLeft:`2px solid ${C.accent}30`}}>
             <span style={{color:C.accent,fontWeight:700,fontSize:13}}>{r}: </span>
             <span style={{color:C.muted,fontSize:13}}>{d}</span>
@@ -1116,7 +1123,7 @@ export default function App() {
       setSessions(ls);setInbody(lib);setProgState(lps);setWodScores(lws);
       setSetupDone(!!su);
       if(st?.restDur)setRestDur(st.restDur);
-      const di=lps.totalSessions%5;
+      const di=weekdayIdx();
       setDayIndex(di);setSupersets(mkSupersets(di,lps,lps.currentWeek||1));
       setLoading(false);
     })();
@@ -1136,7 +1143,7 @@ export default function App() {
     const day=PROGRAM[dayIndex];
     const np=JSON.parse(JSON.stringify(progState));
     np.totalSessions=(np.totalSessions||0)+1;
-    np.currentWeek=Math.ceil(np.totalSessions/5);
+    np.currentWeek=Math.floor(np.totalSessions/5)+1;
     if(day.type==="wod"){
       supersets.forEach(ss=>ss.moves.forEach(m=>{
         np.progressions[m.name]=progressMove(m.name,m.eq,m.w0,m.sets,np.progressions);
@@ -1151,7 +1158,7 @@ export default function App() {
       ...(day.type==="run"?{runMin}:{})};
     const ns=[...sessions,session];
     const nws=wodScore?[...wodScores,{date:today(),dayIndex,score:wodScore}]:wodScores;
-    const ndi=np.totalSessions%5;
+    const ndi=(dayIndex+1)%5;
     setSessions(ns);setProgState(np);setWodScores(nws);
     setDayIndex(ndi);setSupersets(mkSupersets(ndi,np,np.currentWeek));
     setWodScore("");setPhase("warmup");setTab("dash");
